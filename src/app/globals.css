@@ -3,6 +3,16 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  /* dataviz palette — light (see references/palette.md) */
+  --viz-surface: #fcfcfb;
+  --viz-primary-ink: #0b0b0b;
+  --viz-secondary-ink: #52514e;
+  --viz-muted-ink: #898781;
+  --viz-gridline: #e1e0d9;
+  --viz-baseline: #c3c2b7;
+  --viz-series-1: #2a78d6; /* spending */
+  --viz-series-2: #eb6834; /* income */
 }
 
 @theme inline {
@@ -13,10 +23,33 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --background: #0a0a0a;
     --foreground: #ededed;
+
+    --viz-surface: #1a1a19;
+    --viz-primary-ink: #ffffff;
+    --viz-secondary-ink: #c3c2b7;
+    --viz-muted-ink: #898781;
+    --viz-gridline: #2c2c2a;
+    --viz-baseline: #383835;
+    --viz-series-1: #3987e5;
+    --viz-series-2: #d95926;
   }
+}
+
+:root[data-theme="dark"] {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+
+  --viz-surface: #1a1a19;
+  --viz-primary-ink: #ffffff;
+  --viz-secondary-ink: #c3c2b7;
+  --viz-muted-ink: #898781;
+  --viz-gridline: #2c2c2a;
+  --viz-baseline: #383835;
+  --viz-series-1: #3987e5;
+  --viz-series-2: #d95926;
 }
 
 body {

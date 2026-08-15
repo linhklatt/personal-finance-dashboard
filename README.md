@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Personal Finance Dashboard
 
-## Getting Started
+Connects to your bank account via [Plaid](https://plaid.com), pulls in transactions,
+and shows monthly spending broken down by category with charts.
 
-First, run the development server:
+Single-user app — no login system. Everything is scoped to whoever runs it locally.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Stack
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Next.js (App Router) + TypeScript + Tailwind
+- PostgreSQL via Prisma (with the `@prisma/adapter-pg` driver adapter, required in Prisma 7)
+- Plaid API for bank linking and transaction sync
+- Recharts for the dashboard charts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-## Learn More
+2. **Database.** If you don't already have Postgres running, this repo's dev
+   database was created with Prisma's built-in local Postgres (no Docker needed):
+   ```bash
+   npx prisma dev -d --name personal-finance   # starts in the background, prints a connection string
+   ```
+   Put that connection string (or your own Postgres URL) in `.env` as `DATABASE_URL`.
+   Then apply the schema:
+   ```bash
+   npx prisma migrate dev
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+3. **Plaid credentials.** Sign up at [dashboard.plaid.com](https://dashboard.plaid.com)
+   and grab your **Sandbox** `client_id` and `secret` from Team Settings → Keys.
+   Put them in `.env`:
+   ```
+   PLAID_CLIENT_ID="..."
+   PLAID_SECRET="..."
+   PLAID_ENV="sandbox"
+   ```
+   `.env.example` documents all required variables.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+4. **Run it**
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000), click **Connect a bank
+   account**, and in Plaid's sandbox Link flow search for any institution and log
+   in with username `user_good` / password `pass_good`. Then click **Sync
+   transactions** to pull in sandbox transaction data.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How data flows
 
-## Deploy on Vercel
+1. `PlaidLinkButton` opens Plaid Link using a token from `POST /api/plaid/create-link-token`.
+2. On success, the client sends the `public_token` to `POST /api/plaid/exchange-public-token`,
+   which exchanges it for a permanent `access_token`, stores the linked `PlaidItem` +
+   its `Account`s, and never sends the access token back to the browser.
+3. `POST /api/plaid/sync-transactions` calls Plaid's `/transactions/sync` for every
+   linked item (using the stored cursor, so re-syncs are incremental) and upserts
+   transactions into Postgres, including Plaid's `personal_finance_category`.
+4. The dashboard (`src/app/page.tsx`) reads directly from Postgres via
+   `src/lib/spending.ts` — monthly totals, category breakdown, and a 6-month trend —
+   and renders them with `CategoryBarChart` and `TrendLineChart`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Notes on going to production
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **This scaffold stores the Plaid `access_token` in plaintext** in the
+  `plaid_items` table. That's acceptable for local sandbox use; before pointing this
+  at a real bank account (`PLAID_ENV=production`), encrypt it at rest (e.g. with
+  `pgcrypto` or an application-level KMS-backed cipher).
+- Transaction sync is manual (`Sync transactions` button). For a real setup, add a
+  Plaid webhook (`SYNC_UPDATES_AVAILABLE`) or a cron job hitting
+  `/api/plaid/sync-transactions` instead.
+- Errors are logged as structured JSON via `src/lib/logger.ts`, which redacts
+  access tokens and secrets and pulls Plaid's `error_type`/`error_code`/`request_id`
+  out of thrown errors — useful when filing a Plaid support ticket.
+- No auth is implemented. If you deploy this somewhere reachable over the network,
+  put it behind auth first — it holds a live bank data connection.

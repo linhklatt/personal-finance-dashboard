@@ -1,0 +1,73 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// A single Plaid Item = one bank login/connection (can hold multiple accounts).
+// This app is single-user, so there is no separate User model.
+model PlaidItem {
+  id                String   @id @default(cuid())
+  itemId            String   @unique @map("item_id")
+  accessToken        String   @map("access_token") // Sandbox-only in this scaffold; encrypt at rest before using real bank data.
+  institutionId      String?  @map("institution_id")
+  institutionName    String?  @map("institution_name")
+  transactionsCursor String?  @map("transactions_cursor") // Plaid /transactions/sync cursor, null until first sync
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  accounts Account[]
+
+  @@map("plaid_items")
+}
+
+model Account {
+  id              String   @id @default(cuid())
+  accountId       String   @unique @map("account_id")
+  plaidItemId     String   @map("plaid_item_id")
+  name            String
+  officialName    String?  @map("official_name")
+  mask            String?
+  type            String
+  subtype         String?
+  currentBalance  Float?   @map("current_balance")
+  availableBalance Float?  @map("available_balance")
+  isoCurrencyCode String?  @map("iso_currency_code")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  plaidItem    PlaidItem     @relation(fields: [plaidItemId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@map("accounts")
+}
+
+model Transaction {
+  id                  String   @id @default(cuid())
+  transactionId       String   @unique @map("transaction_id")
+  accountId           String   @map("account_id")
+  amount              Float // Plaid convention: positive = money out (expense), negative = money in (income)
+  isoCurrencyCode     String?  @map("iso_currency_code")
+  date                DateTime
+  authorizedDate      DateTime? @map("authorized_date")
+  name                String
+  merchantName        String?  @map("merchant_name")
+  pending             Boolean  @default(false)
+  personalFinanceCategoryPrimary  String? @map("personal_finance_category_primary")
+  personalFinanceCategoryDetailed String? @map("personal_finance_category_detailed")
+  categoryIconUrl     String?  @map("category_icon_url")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([date])
+  @@index([personalFinanceCategoryPrimary])
+  @@map("transactions")
+}
