@@ -1,7 +1,15 @@
 import { endOfMonth, format, startOfMonth, subMonths } from "date-fns";
 import { prisma } from "@/lib/prisma";
+import { requireUserId } from "@/lib/dal";
 
 // Plaid convention: positive amount = money out (expense), negative = money in (income/refund).
+
+// Every query below scopes to the signed-in user by walking
+// transaction -> account -> plaidItem.userId. Each function resolves the user
+// itself so a caller cannot accidentally read another account's data.
+function ownedByUser(userId: string) {
+  return { account: { plaidItem: { userId } } };
+}
 
 export type CategoryTotal = {
   category: string;
@@ -24,11 +32,12 @@ function humanizeCategory(raw: string | null): string {
 }
 
 export async function getCategoryBreakdown(monthDate: Date): Promise<CategoryTotal[]> {
+  const userId = await requireUserId();
   const from = startOfMonth(monthDate);
   const to = endOfMonth(monthDate);
 
   const transactions = await prisma.transaction.findMany({
-    where: { date: { gte: from, lte: to }, amount: { gt: 0 } },
+    where: { ...ownedByUser(userId), date: { gte: from, lte: to }, amount: { gt: 0 } },
     select: { amount: true, personalFinanceCategoryPrimary: true },
   });
 
@@ -44,9 +53,10 @@ export async function getCategoryBreakdown(monthDate: Date): Promise<CategoryTot
 }
 
 export async function getMonthlyTrend(monthsBack = 6): Promise<MonthlyTotal[]> {
+  const userId = await requireUserId();
   const from = startOfMonth(subMonths(new Date(), monthsBack - 1));
   const transactions = await prisma.transaction.findMany({
-    where: { date: { gte: from } },
+    where: { ...ownedByUser(userId), date: { gte: from } },
     select: { amount: true, date: true },
   });
 
@@ -73,11 +83,12 @@ export async function getMonthlyTrend(monthsBack = 6): Promise<MonthlyTotal[]> {
 }
 
 export async function getMonthSummary(monthDate: Date) {
+  const userId = await requireUserId();
   const from = startOfMonth(monthDate);
   const to = endOfMonth(monthDate);
 
   const transactions = await prisma.transaction.findMany({
-    where: { date: { gte: from, lte: to } },
+    where: { ...ownedByUser(userId), date: { gte: from, lte: to } },
     select: { amount: true },
   });
 
@@ -96,7 +107,9 @@ export async function getMonthSummary(monthDate: Date) {
 }
 
 export async function getRecentTransactions(limit = 15) {
+  const userId = await requireUserId();
   return prisma.transaction.findMany({
+    where: ownedByUser(userId),
     orderBy: { date: "desc" },
     take: limit,
     include: { account: true },
@@ -104,6 +117,7 @@ export async function getRecentTransactions(limit = 15) {
 }
 
 export async function hasLinkedAccounts() {
-  const count = await prisma.plaidItem.count();
+  const userId = await requireUserId();
+  const count = await prisma.plaidItem.count({ where: { userId } });
   return count > 0;
 }

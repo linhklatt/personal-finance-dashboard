@@ -12,6 +12,7 @@ import {
   getRecentTransactions,
   hasLinkedAccounts,
 } from "@/lib/spending";
+import { logout } from "@/app/actions/auth";
 
 export default async function Home() {
   const linked = await hasLinkedAccounts();
@@ -37,6 +38,14 @@ export default async function Home() {
           <div className="flex items-center gap-3">
             {linked && <SyncButton />}
             <PlaidLinkButton />
+            <form action={logout}>
+              <button
+                type="submit"
+                className="rounded-lg border border-black/10 px-4 py-2 text-sm font-medium text-[color:var(--viz-secondary-ink)] transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+              >
+                Sign out
+              </button>
+            </form>
           </div>
         </header>
 

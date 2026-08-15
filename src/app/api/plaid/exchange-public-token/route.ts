@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import { plaidClient } from "@/lib/plaid";
 import { prisma } from "@/lib/prisma";
+import { getSessionUserId } from "@/lib/dal";
 import { logger, plaidErrorFields } from "@/lib/logger";
 
 export async function POST(request: Request) {
+  const userId = await getSessionUserId();
+  if (!userId) {
+    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  }
+
   const { public_token } = await request.json();
 
   if (!public_token) {
@@ -33,6 +39,7 @@ export async function POST(request: Request) {
     const item = await prisma.plaidItem.create({
       data: {
         itemId: item_id,
+        userId,
         accessToken: access_token,
         institutionId,
         institutionName,

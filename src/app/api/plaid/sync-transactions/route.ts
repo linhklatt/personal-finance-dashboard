@@ -1,11 +1,20 @@
 import { NextResponse } from "next/server";
 import { plaidClient } from "@/lib/plaid";
 import { prisma } from "@/lib/prisma";
+import { getSessionUserId } from "@/lib/dal";
 import { logger, plaidErrorFields } from "@/lib/logger";
 import type { Account } from "@/generated/prisma/client";
 
 export async function POST() {
-  const items = await prisma.plaidItem.findMany({ include: { accounts: true } });
+  const userId = await getSessionUserId();
+  if (!userId) {
+    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  }
+
+  const items = await prisma.plaidItem.findMany({
+    where: { userId },
+    include: { accounts: true },
+  });
   let added = 0;
   let modified = 0;
   let removed = 0;

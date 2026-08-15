@@ -12,6 +12,7 @@
     "@prisma/adapter-pg": "^7.9.1",
     "@prisma/client": "^7.9.1",
     "date-fns": "^4.4.0",
+    "jose": "^6.2.8",
     "next": "16.3.1",
     "pg": "^8.23.0",
     "plaid": "^45.0.0",

@@ -10,11 +10,24 @@ datasource db {
   provider = "postgresql"
 }
 
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  plaidItems PlaidItem[]
+
+  @@map("users")
+}
+
 // A single Plaid Item = one bank login/connection (can hold multiple accounts).
-// This app is single-user, so there is no separate User model.
 model PlaidItem {
   id                String   @id @default(cuid())
   itemId            String   @unique @map("item_id")
+  // Nullable so items linked before auth existed stay intact; the first account
+  // to sign up claims any unowned items. See src/app/actions/auth.ts.
+  userId            String?  @map("user_id")
   accessToken        String   @map("access_token") // Sandbox-only in this scaffold; encrypt at rest before using real bank data.
   institutionId      String?  @map("institution_id")
   institutionName    String?  @map("institution_name")
@@ -22,6 +35,7 @@ model PlaidItem {
   createdAt          DateTime @default(now()) @map("created_at")
   updatedAt          DateTime @updatedAt @map("updated_at")
 
+  user     User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
   accounts Account[]
 
   @@map("plaid_items")
