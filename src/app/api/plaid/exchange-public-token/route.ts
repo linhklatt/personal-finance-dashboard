@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { plaidClient } from "@/lib/plaid";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/dal";
+import { encryptSecret } from "@/lib/encryption";
 import { logger, plaidErrorFields } from "@/lib/logger";
 
 export async function POST(request: Request) {
@@ -40,7 +41,8 @@ export async function POST(request: Request) {
       data: {
         itemId: item_id,
         userId,
-        accessToken: access_token,
+        // Encrypted at rest; item_id is the AAD, so the ciphertext is bound to this row.
+        accessToken: encryptSecret(access_token, item_id),
         institutionId,
         institutionName,
       },

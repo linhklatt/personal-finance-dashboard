@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { plaidClient } from "@/lib/plaid";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/dal";
+import { decryptSecret } from "@/lib/encryption";
 import { logger, plaidErrorFields } from "@/lib/logger";
 import type { Account } from "@/generated/prisma/client";
 
@@ -25,9 +26,12 @@ export async function POST() {
     let hasMore = true;
 
     try {
+      // Decrypted per item and kept only for the duration of this sync.
+      const accessToken = decryptSecret(item.accessToken, item.itemId);
+
       while (hasMore) {
         const response = await plaidClient.transactionsSync({
-          access_token: item.accessToken,
+          access_token: accessToken,
           cursor,
         });
         const data = response.data;
