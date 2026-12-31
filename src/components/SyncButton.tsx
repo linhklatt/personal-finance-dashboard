@@ -19,7 +19,7 @@ export function SyncButton() {
         }
       }}
       disabled={syncing}
-      className="rounded-lg border border-black/10 px-4 py-2 text-sm font-medium text-[color:var(--viz-primary-ink)] transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5"
+      className="ledger-button disabled:cursor-not-allowed disabled:opacity-50"
     >
       {syncing ? "Syncing…" : "Sync transactions"}
     </button>

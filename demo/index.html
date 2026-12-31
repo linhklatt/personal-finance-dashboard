@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ledger: a personal finance portfolio demo built entirely with synthetic data.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#152f2a">
+<title>Ledger · Personal Finance Dashboard</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to dashboard</a>
+<div class="layout">
+<aside class="sidebar">
+  <a class="brand" href="#overview"><span class="logo" aria-hidden="true"><svg viewBox="0 0 36 36"><rect x="8" y="19" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="16" rx="2"/><rect x="24" y="5" width="5" height="23" rx="2"/></svg></span><span>ledger<span class="brand-dot">.</span><small>PERSONAL FINANCE</small></span></a>
+  <p class="nav-label">WORKSPACE</p>
+  <nav aria-label="Dashboard sections">
+    <a class="nav-link current" href="#overview"><span aria-hidden="true">▦</span> Overview</a>
+    <a class="nav-link" href="#transactions"><span aria-hidden="true">↕</span> Transactions</a>
+    <a class="nav-link" href="#budgets"><span aria-hidden="true">◎</span> Budgets</a>
+    <a class="nav-link" href="#insights"><span aria-hidden="true">⌁</span> Spending insights</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="privacy"><span class="status-dot"></span><div><strong>Demo workspace</strong><p>All financial data is fictional. No bank connection or account needed.</p></div></div>
+    <div class="author"><div class="avatar">LK</div><div><strong>Linh Klatt</strong><small>Software Engineering</small></div></div>
+    <a class="source" href="https://github.com/linhklatt/personal-finance-dashboard">View source on GitHub ↗</a>
+  </div>
+</aside>
+<main id="main">
+  <header class="topbar"><div class="crumb">Workspace <span>/</span> Finance overview</div><div class="demo-pill"><span></span> SAMPLE DATA</div></header>
+  <section id="overview" class="overview">
+    <div class="heading"><div><p class="eyebrow">YOUR MONEY, IN FOCUS</p><h1>Financial overview</h1><p>A clearer picture of income, spending and savings.</p></div>
+      <label class="period"><span>Reporting period</span><select id="month" aria-label="Reporting period"></select></label>
+    </div>
+    <div class="metrics" id="metrics" aria-live="polite"></div>
+  </section>
+  <section id="insights" class="insights grid">
+    <article class="card cashflow"><div class="card-heading"><div><p class="eyebrow">ANALYTICS</p><h2>Cash flow</h2><p class="sub">Income versus spending by month</p></div><div class="legend"><span><i class="income-dot"></i> Income</span><span><i class="expense-dot"></i> Spending</span></div></div>
+      <div id="chart" class="chart"></div><details class="chart-details"><summary>View chart data</summary><div id="chart-data"></div></details>
+    </article>
+    <article class="card breakdown"><div class="card-heading"><div><p class="eyebrow">SPENDING MIX</p><h2>By category</h2><p class="sub">Where your money goes</p></div><span class="circle-mark" aria-hidden="true">◔</span></div><div id="category-chart"></div></article>
+  </section>
+  <section id="budgets" class="card budget-section"><div class="card-heading"><div><p class="eyebrow">MONTHLY PLAN</p><h2>Budget tracker</h2><p class="sub">Compare sample expenses with adjustable category limits.</p></div><button id="reset-budgets" class="secondary">Reset limits</button></div><div id="budget-list" class="budget-grid"></div><p id="budget-note" class="fine-print" aria-live="polite">Limits are local to this browser session.</p></section>
+  <section id="transactions" class="card transaction-section"><div class="card-heading"><div><p class="eyebrow">ACTIVITY</p><h2>Transactions</h2><p class="sub" id="transaction-count" aria-live="polite"></p></div></div>
+    <div class="filters"><label><span>Search</span><input id="search" type="search" placeholder="Merchant or category"></label><label><span>Category</span><select id="category"><option>All</option></select></label><label><span>Type</span><select id="type"><option>All</option><option>Income</option><option>Expenses</option></select></label><button class="secondary clear" id="clear-filters">Clear filters</button></div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Sample transactions table"><table><thead><tr><th scope="col">Merchant</th><th scope="col">Date</th><th scope="col">Category</th><th scope="col" class="amount">Amount</th></tr></thead><tbody id="table"></tbody></table></div>
+  </section>
+  <footer>Ledger · Portfolio demo by Linh Klatt <span>Next.js application + standalone sample-data experience</span></footer>
+</main>
+</div>
+<noscript>This interactive sample dashboard requires JavaScript. No personal or bank data is collected.</noscript>
+</body></html>

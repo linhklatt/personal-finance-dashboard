@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Personal Finance Dashboard",
+  title: "Ledger · Personal Finance Dashboard",
   description: "Connect your bank account and see where your money goes each month.",
 };
 

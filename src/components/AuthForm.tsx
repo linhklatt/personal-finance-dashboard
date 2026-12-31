@@ -38,7 +38,7 @@ export function AuthForm({ mode, action }: AuthFormProps) {
     <div className="flex min-h-screen items-center justify-center bg-[#f9f9f7] px-6 font-sans dark:bg-[#0d0d0d]">
       <div className="w-full max-w-sm">
         <h1 className="mb-1 text-2xl font-semibold text-[color:var(--viz-primary-ink)]">
-          Personal Finance Dashboard
+          Ledger · Personal Finance
         </h1>
         <p className="mb-6 text-sm text-[color:var(--viz-secondary-ink)]">{copy.title}</p>
 
@@ -86,7 +86,7 @@ export function AuthForm({ mode, action }: AuthFormProps) {
           <button
             type="submit"
             disabled={pending}
-            className="rounded-lg bg-[color:var(--viz-primary-ink)] px-4 py-2 text-sm font-medium text-[#f9f9f7] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#0d0d0d]"
+            className="ledger-button ledger-button-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending ? copy.pending : copy.submit}
           </button>
