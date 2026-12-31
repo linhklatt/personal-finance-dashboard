@@ -21,4 +21,5 @@ jobs:
       - run: npx prisma generate
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/ledger_fixture
+      - run: npx next typegen
       - run: npx tsc --noEmit

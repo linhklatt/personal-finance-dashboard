@@ -99,6 +99,7 @@ docs/            Screenshot of the sample dashboard
 npm test
 npm run lint
 npx prisma generate
+npx next typegen
 npx tsc --noEmit
 ```
 
