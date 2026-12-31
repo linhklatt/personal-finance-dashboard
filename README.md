@@ -8,6 +8,8 @@ Ledger turns transaction data into a readable financial overview: monthly cash f
 
 ## Try the demo
 
+**[Open the live Ledger demo](https://linhklatt.github.io/personal-finance-dashboard/)** · Fictional data only.
+
 The standalone demo needs no credentials, database, packages, account or network API. Every amount and merchant is fictional. It does not connect to Plaid or collect bank information.
 
 ```bash
