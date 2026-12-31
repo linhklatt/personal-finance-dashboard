@@ -48,7 +48,7 @@ export function PlaidLinkButton() {
       <button
         onClick={() => open()}
         disabled={!ready || !linkToken || status === "linking"}
-        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="ledger-button ledger-button-primary disabled:cursor-not-allowed disabled:opacity-50"
       >
         {status === "linking" ? "Linking account…" : "Connect a bank account"}
       </button>

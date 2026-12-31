@@ -1,78 +1,118 @@
-# Personal Finance Dashboard
+# Ledger · Personal Finance Dashboard
 
-Connects to your bank account via [Plaid](https://plaid.com), pulls in transactions,
-and shows monthly spending broken down by category with charts.
+**Software engineering portfolio project by Linh Klatt** · Full-stack finance analytics
 
-Single-user app — no login system. Everything is scoped to whoever runs it locally.
+Ledger turns transaction data into a readable financial overview: monthly cash flow, category-level spending and recent activity. The application has a private, authenticated bank-connected workspace and a **separate, entirely fictional portfolio demo**.
 
-## Stack
+![Ledger dashboard showing fictional June 2026 sample data](docs/dashboard-preview.png)
 
-- Next.js (App Router) + TypeScript + Tailwind
-- PostgreSQL via Prisma (with the `@prisma/adapter-pg` driver adapter, required in Prisma 7)
-- Plaid API for bank linking and transaction sync
-- Recharts for the dashboard charts
+## Try the demo
 
-## Setup
+The standalone demo needs no credentials, database, packages, account or network API. Every amount and merchant is fictional. It does not connect to Plaid or collect bank information.
 
-1. **Install dependencies**
+```bash
+git clone https://github.com/linhklatt/personal-finance-dashboard.git
+cd personal-finance-dashboard
+python3 -m http.server 8080 --directory demo
+```
+
+Open **http://localhost:8080**.
+
+- Explore six sample reporting periods; income, spending and net cash flow reconcile with the displayed transactions.
+- Compare cash flow with a grouped bar chart and inspect the chart's underlying data table.
+- See a category breakdown with totals and adjustable monthly budget limits.
+- Search merchants, filter by category and income/expense type, and reset the filters.
+- Responsive desktop and mobile layouts with keyboard controls.
+- Budget edits last only for the current browser session. No data is stored or sent anywhere by the demo.
+
+## Full-stack application
+
+The separate Next.js application connects to Plaid in a private workspace and retrieves, stores, and categorizes transactions. It includes sign-up and sign-in, bank linking, transaction synchronization, monthly cash-flow summaries and a six-month trend. The demo adds illustrative budget editing and richer sample filters; those features are not yet persisted by the bank-connected app.
+
+| Layer | Technology |
+| --- | --- |
+| Front end | Next.js App Router, React, TypeScript, Tailwind CSS |
+| Data visualization | Recharts in the full-stack app; SVG and CSS in the isolated demo |
+| Database | PostgreSQL, Prisma |
+| Integration | Plaid Link and Transactions Sync API |
+| Authentication | Signed HTTP-only session cookies, scrypt password hashes |
+| Token storage | AES-256-GCM encryption with per-item authenticated context |
+| Tests | Node.js test runner; GitHub Actions |
+
+### Architecture
+
+```text
+Private workspace (Next.js)
+  Browser -> authenticated pages / API handlers
+          -> Plaid token exchange and incremental transaction sync
+          -> Prisma / PostgreSQL
+          -> user-scoped spending queries and charts
+
+Public sample workspace (demo/)
+  Local fictional transaction fixture -> pure analytics functions
+                                      -> DOM / SVG / CSS
+  No connection to private routes, database, or Plaid
+```
+
+```text
+src/app/          Authenticated dashboard, login/signup and Plaid routes
+src/components/  Reusable chart, transaction and authentication components
+src/lib/         Data access, calculations, session and encryption helpers
+prisma/          Data model and migrations
+demo/            Standalone sample dashboard, styles, fixtures and analytics
+tests/           Sample analytics and security-helper unit tests
+docs/            Screenshot of the sample dashboard
+```
+
+## Run the private application locally (sandbox)
+
+1. Install Node.js 24 and PostgreSQL (or use Prisma's local development database).
+
    ```bash
-   npm install
+   npm ci
+   cp .env.example .env
    ```
 
-2. **Database.** If you don't already have Postgres running, this repo's dev
-   database was created with Prisma's built-in local Postgres (no Docker needed):
+2. Set the values in your new local `.env`. Never commit credentials:
+
+   - `DATABASE_URL`: your own local PostgreSQL database.
+   - `PLAID_CLIENT_ID` and `PLAID_SECRET`: Plaid **Sandbox** credentials.
+   - `PLAID_ENV=sandbox`.
+   - `SESSION_SECRET`: a separate random session-signing secret.
+   - `ENCRYPTION_KEY`: a separate, random 32-byte base64-encoded encryption key.
+
+   Generate local secrets with `openssl rand -base64 32` (run separately for each secret).
+
+3. Generate the client, apply migrations against the new local sandbox database, and start:
+
    ```bash
-   npx prisma dev -d --name personal-finance   # starts in the background, prints a connection string
-   ```
-   Put that connection string (or your own Postgres URL) in `.env` as `DATABASE_URL`.
-   Then apply the schema:
-   ```bash
+   npx prisma generate
    npx prisma migrate dev
-   ```
-
-3. **Plaid credentials.** Sign up at [dashboard.plaid.com](https://dashboard.plaid.com)
-   and grab your **Sandbox** `client_id` and `secret` from Team Settings → Keys.
-   Put them in `.env`:
-   ```
-   PLAID_CLIENT_ID="..."
-   PLAID_SECRET="..."
-   PLAID_ENV="sandbox"
-   ```
-   `.env.example` documents all required variables.
-
-4. **Run it**
-   ```bash
    npm run dev
    ```
-   Open [http://localhost:3000](http://localhost:3000), click **Connect a bank
-   account**, and in Plaid's sandbox Link flow search for any institution and log
-   in with username `user_good` / password `pass_good`. Then click **Sync
-   transactions** to pull in sandbox transaction data.
 
-## How data flows
+4. Open [http://localhost:3000](http://localhost:3000), create a local account, and use the Plaid Sandbox test institution and test credentials. The **Sync transactions** button requests the latest sandbox transactions.
 
-1. `PlaidLinkButton` opens Plaid Link using a token from `POST /api/plaid/create-link-token`.
-2. On success, the client sends the `public_token` to `POST /api/plaid/exchange-public-token`,
-   which exchanges it for a permanent `access_token`, stores the linked `PlaidItem` +
-   its `Account`s, and never sends the access token back to the browser.
-3. `POST /api/plaid/sync-transactions` calls Plaid's `/transactions/sync` for every
-   linked item (using the stored cursor, so re-syncs are incremental) and upserts
-   transactions into Postgres, including Plaid's `personal_finance_category`.
-4. The dashboard (`src/app/page.tsx`) reads directly from Postgres via
-   `src/lib/spending.ts` — monthly totals, category breakdown, and a 6-month trend —
-   and renders them with `CategoryBarChart` and `TrendLineChart`.
+## Validation
 
-## Notes on going to production
+```bash
+npm test
+npm run lint
+npx prisma generate
+npx next typegen
+npx tsc --noEmit
+```
 
-- **This scaffold stores the Plaid `access_token` in plaintext** in the
-  `plaid_items` table. That's acceptable for local sandbox use; before pointing this
-  at a real bank account (`PLAID_ENV=production`), encrypt it at rest (e.g. with
-  `pgcrypto` or an application-level KMS-backed cipher).
-- Transaction sync is manual (`Sync transactions` button). For a real setup, add a
-  Plaid webhook (`SYNC_UPDATES_AVAILABLE`) or a cron job hitting
-  `/api/plaid/sync-transactions` instead.
-- Errors are logged as structured JSON via `src/lib/logger.ts`, which redacts
-  access tokens and secrets and pulls Plaid's `error_type`/`error_code`/`request_id`
-  out of thrown errors — useful when filing a Plaid support ticket.
-- No auth is implemented. If you deploy this somewhere reachable over the network,
-  put it behind auth first — it holds a live bank data connection.
+The tests check date/fixture integrity, currency arithmetic using integer cents, monthly totals, filter composition, budget overruns, encryption authentication and password verification. They use synthetic inputs only and do not call Plaid or a database. The public demo is exercised at desktop and mobile viewport widths.
+
+## Privacy and deployment
+
+Only the contents of `demo/` are intended for public static hosting. The demo uses a restrictive content security policy that prevents outbound data requests. Never publish a real transaction database, access tokens, or environment files.
+
+The existing private app encrypts newly exchanged Plaid tokens and uses authenticated, user-scoped data queries. Legacy plaintext tokens require the repository's local backfill script, after a backup. A production bank-connected deployment needs a separate review of authentication, enrollment and account ownership, authorization, token rotation, hosting, logging, and operational controls. The original migration behavior that gives the first signup ownership of pre-authentication items must not be exposed on a public sign-up server with historical data. This portfolio refresh is not a production-security certification.
+
+The demo presents fictional information for demonstrating engineering skills, not financial advice.
+
+## Project evolution
+
+The original full-stack finance app and its integrations remain intact. This AI-assisted portfolio refresh introduces the Ledger visual system, improves the private dashboard's presentation, and adds an isolated public-ready demo, documentation and tests so employers can explore the project without connecting a bank.

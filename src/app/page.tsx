@@ -28,57 +28,70 @@ export default async function Home() {
     : [null, [], [], []];
 
   return (
-    <div className="min-h-screen bg-[#f9f9f7] font-sans dark:bg-[#0d0d0d]">
-      <main className="mx-auto max-w-5xl px-6 py-10">
-        <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold text-[color:var(--viz-primary-ink)]">Personal Finance Dashboard</h1>
-            <p className="text-sm text-[color:var(--viz-secondary-ink)]">{format(now, "MMMM yyyy")}</p>
+    <div className="ledger-shell min-h-screen">
+      <main className="ledger-main">
+        <header className="ledger-header">
+          <div className="ledger-brand" aria-label="Ledger personal finance">
+            <span className="ledger-mark" aria-hidden="true"><i /><i /><i /></span>
+            <div><strong>ledger.</strong><small>PERSONAL FINANCE</small></div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="ledger-actions">
             {linked && <SyncButton />}
             <PlaidLinkButton />
             <form action={logout}>
-              <button
-                type="submit"
-                className="rounded-lg border border-black/10 px-4 py-2 text-sm font-medium text-[color:var(--viz-secondary-ink)] transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
-              >
-                Sign out
-              </button>
+              <button type="submit" className="ledger-button">Sign out</button>
             </form>
           </div>
         </header>
 
-        {!linked ? (
-          <div className="rounded-xl border border-black/10 bg-[color:var(--viz-surface)] p-10 text-center dark:border-white/10">
-            <p className="text-[color:var(--viz-secondary-ink)]">
-              Connect a bank account to see your spending, categorized and charted automatically.
-            </p>
+        <section className="ledger-intro">
+          <div>
+            <p className="ledger-eyebrow">YOUR MONEY, IN FOCUS</p>
+            <h1>Financial overview</h1>
+            <p className="ledger-subtitle">A clearer picture of where your money goes.</p>
           </div>
+          <span className="ledger-period">{format(now, "MMMM yyyy")}</span>
+        </section>
+
+        {!linked ? (
+          <section className="ledger-empty">
+            <span className="ledger-empty-mark" aria-hidden="true">＋</span>
+            <h2>Start with your first account</h2>
+            <p>Connect a bank account using the button above to see categorized spending, cash flow and recent transactions.</p>
+          </section>
         ) : (
-          <div className="flex flex-col gap-8">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <StatTile label="Spending this month" value={summary!.spending} />
-              <StatTile label="Income this month" value={summary!.income} tone="good" />
-              <StatTile label="Net" value={summary!.net} tone={summary!.net >= 0 ? "good" : "bad"} />
+          <div className="ledger-stack">
+            <div className="ledger-stats">
+              <StatTile label="Net cash flow" value={summary!.net} tone={summary!.net >= 0 ? "good" : "bad"} featured note="Inflows minus outflows" />
+              <StatTile label="Total inflows" value={summary!.income} tone="good" note="Money received, including refunds" />
+              <StatTile label="Total outflows" value={summary!.spending} note="Money spent this month" />
             </div>
 
-            <section className="rounded-xl border border-black/10 bg-[color:var(--viz-surface)] p-6 dark:border-white/10">
-              <h2 className="mb-4 text-base font-semibold text-[color:var(--viz-primary-ink)]">Spending by category</h2>
-              <CategoryBarChart data={categories} />
-            </section>
+            <div className="ledger-charts">
+              <section className="ledger-panel">
+                <p className="ledger-eyebrow">CASH FLOW</p>
+                <h2>Six-month trend</h2>
+                <p className="ledger-subtitle">Inflows and outflows over time</p>
+                <TrendLineChart data={trend} />
+              </section>
 
-            <section className="rounded-xl border border-black/10 bg-[color:var(--viz-surface)] p-6 dark:border-white/10">
-              <h2 className="mb-4 text-base font-semibold text-[color:var(--viz-primary-ink)]">Spending vs. income, last 6 months</h2>
-              <TrendLineChart data={trend} />
-            </section>
+              <section className="ledger-panel">
+                <p className="ledger-eyebrow">SPENDING MIX</p>
+                <h2>Spending by category</h2>
+                <p className="ledger-subtitle">Your top spending categories this month</p>
+                <CategoryBarChart data={categories} />
+              </section>
+            </div>
 
-            <section className="rounded-xl border border-black/10 bg-[color:var(--viz-surface)] p-6 dark:border-white/10">
-              <h2 className="mb-4 text-base font-semibold text-[color:var(--viz-primary-ink)]">Recent transactions</h2>
+            <section className="ledger-panel">
+              <p className="ledger-eyebrow">ACTIVITY</p>
+              <h2>Recent transactions</h2>
+              <p className="ledger-subtitle">Up to 15 of your most recent transactions</p>
               <TransactionsTable transactions={transactions} />
             </section>
           </div>
         )}
+        <footer className="ledger-footer">Ledger · Personal Finance Dashboard</footer>
       </main>
     </div>
   );
